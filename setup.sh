@@ -17,6 +17,7 @@ case "${OS}" in
           tmux \
           sqlitebrowser \
           unzip \
+          gh \
           jq
 
         godot/install.sh
@@ -44,6 +45,7 @@ case "${OS}" in
           lazygit \
           pnpm \
           rectangle \
+          gh \
           jq
 
         # Configuration for rectangle, it does not use regular xdg directory specification
