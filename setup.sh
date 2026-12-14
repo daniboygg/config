@@ -22,7 +22,13 @@ case "${OS}" in
           git-delta \
           neovim \
           ghostty \
-          jq
+          jq \
+          docker.io \
+          docker-compose-v2 \
+          docker-buildx
+
+        # docker without sudo, needs a reboot
+        sudo usermod -aG docker "${USER}"
 
         godot/install.sh
 
