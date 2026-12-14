@@ -25,10 +25,10 @@ case "${OS}" in
 
         godot/install.sh
 
-        if command -v keyd >/dev/null; then
+        if command -v keyd.rvaiya >/dev/null; then
             sudo cp keyd/default.conf /etc/keyd/default.conf
             sudo systemctl enable --now keyd
-            sudo keyd reload
+            sudo keyd.rvaiya reload
         fi
 
         # bash completion for tmux
