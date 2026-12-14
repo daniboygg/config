@@ -21,6 +21,7 @@ case "${OS}" in
           keyd \
           git-delta \
           neovim \
+          ghostty \
           jq
 
         godot/install.sh
