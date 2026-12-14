@@ -1,3 +1,4 @@
 .idea/
 dotfiles/.config/karabiner/automatic_backups
 dotfiles/.config/karabiner/assets
+dotfiles/.config/nvim/lazy-lock.json
