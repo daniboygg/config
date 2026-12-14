@@ -89,7 +89,7 @@ fi
 
 # some more ls aliases
 alias ll='ls -alF'
-alias la='ls -A'
+alias la='ls -alh'
 alias l='ls -CF'
 
 # Add an "alert" alias for long running commands.  Use like so:
@@ -116,3 +116,17 @@ if ! shopt -oq posix; then
   fi
 fi
 export PATH="$HOME/.local/bin:$PATH"
+
+# open a file with its default application
+alias o='xdg-open'
+
+# less: search result in the middle of the screen, case-insensitive search, colors
+export LESS=-j.5iR
+
+# append commands to the history file immediately, not at the end of the session
+export PROMPT_COMMAND="history -a"
+
+# fzf key bindings: ctrl-r history, ctrl-t files, alt-c directories
+eval "$(fzf --bash)"
+
+export EDITOR=nvim
