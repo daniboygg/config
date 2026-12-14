@@ -30,6 +30,9 @@ case "${OS}" in
             sudo systemctl enable --now keyd
             sudo keyd reload
         fi
+
+        # bash completion for tmux
+        sudo cp completions/tmux /etc/bash_completion.d/tmux
         ;;
     Darwin*)
         NONINTERACTIVE=1 brew install --quiet \
