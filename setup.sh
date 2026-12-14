@@ -9,7 +9,7 @@ OS="$(uname -s)"
 step "${CYAN}" "Installing dependencies"
 case "${OS}" in
     Linux*)
-        sudo apt-get install -qq -y \
+        sudo apt install -qq -y \
           stow \
           fzf \
           ripgrep \
@@ -18,13 +18,13 @@ case "${OS}" in
           sqlitebrowser \
           unzip \
           gh \
+          keyd \
+          git-delta \
+          neovim \
           jq
 
         godot/install.sh
 
-        # keyd must already be installed (not packaged for apt on Pop!_OS 22):
-        # it will be available in Debian 13 based, probably supported in Pop!_OS 24
-        # https://github.com/rvaiya/keyd
         if command -v keyd >/dev/null; then
             sudo cp keyd/default.conf /etc/keyd/default.conf
             sudo systemctl enable --now keyd
