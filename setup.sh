@@ -64,6 +64,15 @@ step "${CYAN}" "Configuring dotfiles"
 # to this repo, and the private skills cannot be added next to it.
 mkdir -p "${HOME}/.claude/skills"
 
+# The OS creates a default .bashrc. Stow does not replace a real file,
+# so delete it if it is not already the link to this repo.
+BASHRC="${HOME}/.bashrc"
+if [ -e "${BASHRC}" ] || [ -L "${BASHRC}" ]; then
+    if [ "$(readlink -f "${BASHRC}")" != "${SCRIPT_DIR}/dotfiles/.bashrc" ]; then
+        rm "${BASHRC}"
+    fi
+fi
+
 # link dot files to proper paths
 stow dotfiles -t "${HOME}/"
 
