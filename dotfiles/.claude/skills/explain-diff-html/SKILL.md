@@ -24,7 +24,8 @@ It should have these sections:
   sure that they've actually understood. These should be presented as interactive
   multiple-choice questions, and when the user clicks, it tells them whether they were
   correct and gives feedback. Please allow second guesses, don't mark the correct one
-  when the user fails first attempt of a question.
+  when the user fails first attempt of a question. Allow the user to click on the rest
+  of the responses afte pass, so they can explore the explanations of all answers.
 
 Format:
 
