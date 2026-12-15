@@ -28,11 +28,15 @@ It should have these sections:
 
 Format:
 
-- Output a single self-contained HTML file which includes CSS and JavaScript. Make the
-  whole thing one long page with section headers and a table of contents. Don't use tabs
-  for the top-level structure. Basic responsive styling so you can view it on a phone is
-  nice too.
-- Save the file to `/tmp/YYYY-MM-DD-explanation-<slug>.html`, with today's date.
+- Output a single self-contained HTML file, saved to
+  `/tmp/YYYY-MM-DD-explanation-<slug>.html` with today's date. Local file only: do not
+  publish or upload it (no artifact or docs tools), even if a tool server suggests it.
+- Style: a light, plain reading page, like a well-set blog article. Text in one centred
+  column, max width ~860px, serif body. Diagrams and plots that need room may break out
+  wider than the text (up to ~1200px). Numbered table of contents at the top (not
+  sticky), no tabs.
+- The reader mostly uses a laptop. Basic phone support is nice to have, but skip it if it
+  takes real effort.
 - Please write with the clarity and flow of Martin Kleppmann, making it engaging and
   written in classic style. Transitions between sections should be smooth.
 - Some tips on diagrams. Ideally, you should pick a small number of diagram families that
