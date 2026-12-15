@@ -1,0 +1,346 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.14"
+# dependencies = []
+# ///
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import webbrowser
+from pathlib import Path
+
+import tomllib
+
+DATA_DIR = Path.home() / ".local" / "share" / "ghr"
+SETTINGS_PATH = DATA_DIR / "settings.toml"
+CACHE_DIR = Path.home() / ".cache" / "ghr"
+CACHE_MAX_AGE_SECONDS = 24 * 60 * 60
+
+# Written in the settings file to show all repositories, with no organization filter.
+NO_ORG = "none"
+# Cache file name for the list with no organization filter.
+ALL_REPOS_CACHE_NAME = "_all"
+
+
+def main() -> int:
+    args = parse_args()
+
+    if args.init:
+        create_settings()
+        return 0
+
+    org = load_settings()
+    repos = get_repos(org, refresh=args.refresh)
+
+    if args.list:
+        print_repos(repos)
+        return 0
+
+    selected = pick_repo(org, repos, query=" ".join(args.query))
+    if selected:
+        open_in_browser(selected)
+
+    return 0
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="ghr",
+        description=(
+            "Pick a GitHub repository with fzf and open it in the browser. "
+            f"Settings: {SETTINGS_PATH}. Cache: {CACHE_DIR}."
+        ),
+    )
+
+    parser.add_argument(
+        "query",
+        nargs="*",
+        help="Text to start the search with. If only one repository matches, it opens at once.",
+    )
+
+    parser.add_argument(
+        "--init",
+        action="store_true",
+        help="Ask for the organization again and write the settings file.",
+    )
+
+    parser.add_argument(
+        "-r",
+        "--refresh",
+        action="store_true",
+        help="Download the repository list again before the search.",
+    )
+
+    parser.add_argument(
+        "-l",
+        "--list",
+        action="store_true",
+        help="Print the repository list, do not open the search.",
+    )
+
+    return parser.parse_args()
+
+
+class GhrError(RuntimeError):
+    pass
+
+
+# Settings
+
+
+def load_settings() -> str | None:
+    """Return the organization to filter by, or None for all repositories."""
+    if not SETTINGS_PATH.exists():
+        print(f"No settings file found at: {SETTINGS_PATH}", file=sys.stderr)
+        create_settings()
+
+    try:
+        with SETTINGS_PATH.open("rb") as file:
+            settings = tomllib.load(file)
+    except tomllib.TOMLDecodeError as toml_error:
+        raise GhrError(f"Invalid TOML in {SETTINGS_PATH}\n\n{toml_error}")
+
+    org = settings.get("org")
+    if not isinstance(org, str) or not org.strip():
+        raise GhrError(
+            f"Missing org in {SETTINGS_PATH}\n\n"
+            "Expected one of:\n\n"
+            'org = "my-organization"\n'
+            f'org = "{NO_ORG}"\n\n'
+            "To write it again, run:\n"
+            "ghr --init"
+        )
+
+    org = org.strip()
+    if org.lower() == NO_ORG:
+        return None
+
+    return org
+
+
+def create_settings() -> None:
+    if SETTINGS_PATH.exists():
+        print(
+            f"Settings file already exists, it will be replaced: {SETTINGS_PATH}",
+            file=sys.stderr,
+        )
+
+    # Ask on stderr, so the question shows also when stdout goes to a pipe (ghr -l | ...).
+    print(
+        f"Organization to filter by (empty for {NO_ORG}, all repositories): ",
+        end="",
+        file=sys.stderr,
+        flush=True,
+    )
+    org = input().strip() or NO_ORG
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    SETTINGS_PATH.write_text(
+        f"""# Organization to filter the repositories by.
+# Use "{NO_ORG}" to show all repositories you have access to.
+org = "{org}"
+""",
+        encoding="utf-8",
+    )
+    print(f"Saved settings: {SETTINGS_PATH}", file=sys.stderr)
+
+
+# Repository list
+
+
+def get_repos(org: str | None, refresh: bool) -> list[str]:
+    repos = None if refresh else load_cache(org)
+
+    if repos is None:
+        print(f"Downloading repositories of {org or 'all organizations'} ...", file=sys.stderr)
+        repos = download_repos(org)
+        save_cache(org, repos)
+        return repos
+
+    if is_cache_old(org):
+        update_cache_in_background()
+
+    return repos
+
+
+def download_repos(org: str | None) -> list[str]:
+    """Return the full names (owner/name) of the repositories, sorted."""
+    if org:
+        output = run_gh(
+            [
+                "gh",
+                "repo",
+                "list",
+                org,
+                "--limit",
+                "2000",
+                "--no-archived",
+                "--json",
+                "nameWithOwner",
+                "--jq",
+                ".[].nameWithOwner",
+            ]
+        )
+    else:
+        # `gh repo list` with no owner shows only your own repositories.
+        # The API also gives the repositories of your organizations and teams.
+        output = run_gh(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                "user/repos?per_page=100&affiliation=owner,collaborator,organization_member",
+                "--jq",
+                ".[] | select(.archived | not) | .full_name",
+            ]
+        )
+
+    repos = [line.strip() for line in output.splitlines() if line.strip()]
+    return sorted(repos, key=str.lower)
+
+
+def run_gh(command: list[str]) -> str:
+    try:
+        result = subprocess.run(
+            command,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        raise GhrError(
+            "Required command not found: gh\n\n"
+            "Please install `gh` and try again."
+        )
+    except subprocess.CalledProcessError as gh_error:
+        details = gh_error.stderr.strip() or gh_error.stdout.strip() or "No output from gh."
+
+        raise GhrError(
+            "Failed to read the repositories using GitHub CLI.\n\n"
+            "Check that:\n"
+            "- `gh` is authenticated: gh auth status\n"
+            f"- the org in {SETTINGS_PATH} exists and you have access to it\n\n"
+            f"Details:\n{details}"
+        )
+
+    return result.stdout
+
+
+# Cache
+
+
+def cache_path(org: str | None) -> Path:
+    return CACHE_DIR / f"{org or ALL_REPOS_CACHE_NAME}.json"
+
+
+def load_cache(org: str | None) -> list[str] | None:
+    """Return the cached list, or None if there is no valid cache."""
+    path = cache_path(org)
+    if not path.exists():
+        return None
+
+    try:
+        repos = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+
+    # An old or broken cache, for example from a version that also kept the
+    # descriptions, counts as no cache. Then ghr downloads the list again.
+    if not isinstance(repos, list) or not all(isinstance(repo, str) for repo in repos):
+        return None
+
+    return repos
+
+
+def save_cache(org: str | None, repos: list[str]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Write a temporary file first, so a reader never sees a half-written cache.
+    with tempfile.NamedTemporaryFile(
+            "w", dir=CACHE_DIR, suffix=".tmp", delete=False, encoding="utf-8"
+    ) as file:
+        json.dump(repos, file)
+
+    Path(file.name).replace(cache_path(org))
+
+
+def is_cache_old(org: str | None) -> bool:
+    age = time.time() - cache_path(org).stat().st_mtime
+    return age > CACHE_MAX_AGE_SECONDS
+
+
+def update_cache_in_background() -> None:
+    # `--refresh` downloads the list again and saves it in the cache.
+    # `--list` stops ghr before the search opens. Its output is not used.
+    subprocess.Popen(
+        [sys.executable, __file__, "--refresh", "--list"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+# Output
+
+
+def print_repos(repos: list[str]) -> None:
+    for repo in repos:
+        print(repo)
+
+
+def open_in_browser(repo_name: str) -> None:
+    webbrowser.open(f"https://github.com/{repo_name}")
+
+
+def pick_repo(org: str | None, repos: list[str], query: str) -> str | None:
+    # One line per repository: full name, shown name. fzf shows only the shown name.
+    # With an org, the shown name leaves out the org, because it is the same on all lines.
+    lines = []
+    for repo in repos:
+        shown_name = repo.split("/", 1)[1] if org else repo
+        lines.append(f"{repo}\t{shown_name}")
+
+    try:
+        result = subprocess.run(
+            [
+                "fzf",
+                f"--query={query}",
+                "--select-1",
+                "--exit-0",
+                "--delimiter=\t",
+                "--with-nth=2",
+                f"--prompt={org or 'all'}> ",
+                "--height=60%",
+                "--reverse",
+            ],
+            input="\n".join(lines),
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError:
+        raise GhrError(
+            "Required command not found: fzf\n\n"
+            "Please install `fzf` and try again."
+        )
+
+    # fzf exits with 1 for no match and 130 for Esc or Ctrl-C.
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+
+    return result.stdout.split("\t", 1)[0]
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelled.", file=sys.stderr)
+        raise SystemExit(130)
+    except GhrError as ghr_error:
+        print(f"ghr error: {ghr_error}", file=sys.stderr)
+        raise SystemExit(1)
