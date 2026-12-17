@@ -41,6 +41,13 @@ vim.opt.scrolloff = 10
 vim.opt.hlsearch = true
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
+-- [Y]ank [A]ll text of the file
+vim.keymap.set("n", "<leader>ya", function()
+	local view = vim.fn.winsaveview()
+	vim.cmd("keepjumps normal! ggvGg_y")
+	vim.fn.winrestview(view)
+end, { desc = "[Y]ank [A]ll" })
+
 -- Diagnostic keymaps
 vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, { desc = "Go to previous [D]iagnostic message" })
 vim.keymap.set("n", "]d", vim.diagnostic.goto_next, { desc = "Go to next [D]iagnostic message" })
@@ -116,6 +123,8 @@ require("lazy").setup {
 				{ "<leader>d_", hidden = true },
 				{ "<leader>s", group = "[S]earch" },
 				{ "<leader>s_", hidden = true },
+				{ "<leader>y", group = "[Y]ank" },
+				{ "<leader>y_", hidden = true },
 				{ "<leader>w", group = "[W]orkspace" },
 				{ "<leader>w_", hidden = true },
 			})
