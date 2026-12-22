@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../lib.sh"
 
-GODOT_VERSION="4.6.2"
+GODOT_VERSION="${1:?Usage: godot/install.sh <version>}"
 GODOT_DIR="/opt/godot"
 GODOT_BIN="${GODOT_DIR}/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
 

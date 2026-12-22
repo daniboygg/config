@@ -31,7 +31,7 @@ case "${OS}" in
         # docker without sudo, needs a reboot
         sudo usermod -aG docker "${USER}"
 
-        godot/install.sh
+        godot/install.sh 4.8
         intellij/install.sh
 
         if command -v keyd.rvaiya >/dev/null; then
