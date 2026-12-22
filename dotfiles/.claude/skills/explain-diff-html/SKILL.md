@@ -18,14 +18,19 @@ It should have these sections:
   diagrams liberally.
 - Code: Do a high-level walkthrough of the changes to the code. Group/order the changes in
   an understandable way.
-- Quiz: Come up with five questions that test the reader's knowledge of this PR. This
-  should be medium difficulty, difficult enough that you actually need to understand the
-  substance of the PR to answer them, but not gotchas. The goal is to help the reader make
-  sure that they've actually understood. These should be presented as interactive
-  multiple-choice questions, and when the user clicks, it tells them whether they were
-  correct and gives feedback. Please allow second guesses, don't mark the correct one
-  when the user fails first attempt of a question. Allow the user to click on the rest
-  of the responses afte pass, so they can explore the explanations of all answers.
+- Quiz: Come up with five questions that test whether the reader understood this PR, not
+  whether they remember the page. This should be medium difficulty, difficult enough that
+  you actually need to understand the substance of the PR to answer them, but not gotchas.
+  Ask what happens in a situation and why, preferring edge cases the reader can reason out
+  from the main idea. Each question gives the context needed to answer it, as briefly as
+  it allows, without code names, or labels and numbers from the page. Number the
+  questions, but don't give them titles. Don't ask what the page already states. Wrong
+  options should be mistakes a careful reader could make. These should be presented as
+  interactive multiple-choice questions, and when the user clicks, it tells them whether
+  they were correct and gives feedback. Please allow second guesses, don't mark the
+  correct one when the user fails first attempt of a question. Allow the user to click on
+  the rest of the responses after pass, so they can explore the explanations of all
+  answers.
 
 Format:
 
