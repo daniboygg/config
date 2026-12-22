@@ -25,12 +25,14 @@ case "${OS}" in
           jq \
           docker.io \
           docker-compose-v2 \
-          docker-buildx
+          docker-buildx \
+          mesa-utils
 
         # docker without sudo, needs a reboot
         sudo usermod -aG docker "${USER}"
 
         godot/install.sh
+        intellij/install.sh
 
         if command -v keyd.rvaiya >/dev/null; then
             sudo cp keyd/default.conf /etc/keyd/default.conf
