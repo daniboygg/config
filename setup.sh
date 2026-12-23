@@ -40,6 +40,12 @@ case "${OS}" in
         godot/install.sh 4.8
         intellij/install.sh
 
+        # uv is not in apt. Do not let it edit .bashrc, which is a link to this repo.
+        if ! command -v uv >/dev/null; then
+            step "${YELLOW}" "uv not found, downloading..."
+            curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+        fi
+
         if command -v keyd.rvaiya >/dev/null; then
             sudo cp keyd/default.conf /etc/keyd/default.conf
             sudo systemctl enable --now keyd
@@ -64,7 +70,8 @@ case "${OS}" in
           pnpm \
           rectangle \
           gh \
-          jq
+          jq \
+          uv
 
         # Configuration for rectangle, it does not use regular xdg directory specification
         mkdir -p "${HOME}/Library/Application Support/Rectangle"
