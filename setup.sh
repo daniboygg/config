@@ -26,10 +26,15 @@ case "${OS}" in
           docker.io \
           docker-compose-v2 \
           docker-buildx \
-          mesa-utils
+          mesa-utils \
+          syncthing
 
         # docker without sudo, needs a reboot
         sudo usermod -aG docker "${USER}"
+
+        # Start syncthing at each login, as the current user.
+        # Devices and folders are configured in the web UI: http://127.0.0.1:8384
+        systemctl --user enable --now syncthing.service
 
         godot/install.sh 4.8
         intellij/install.sh
