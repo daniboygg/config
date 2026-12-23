@@ -27,7 +27,8 @@ case "${OS}" in
           docker-compose-v2 \
           docker-buildx \
           mesa-utils \
-          syncthing
+          syncthing \
+          passwordsafe
 
         # docker without sudo, needs a reboot
         sudo usermod -aG docker "${USER}"
